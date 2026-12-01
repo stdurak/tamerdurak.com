@@ -4,10 +4,12 @@ import mdx from '@astrojs/mdx';
 import tina from '@tinacms/astro/integration';
 import { tinaAdminDevRedirect } from '@tinacms/astro/vite';
 
+import vercel from '@astrojs/vercel';
+
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
-  adapter: node({ mode: 'standalone' }),
+  adapter: vercel(),
   integrations: [mdx(), tina()],
   vite: {
     plugins: [tinaAdminDevRedirect()],
