@@ -1,0 +1,120 @@
+---
+interface Props {
+  title?: string;
+  subtitle?: string;
+  image?: string;
+  imageAlt?: string;
+}
+
+const {
+  title = 'About Me',
+  subtitle,
+  image = '/tamer.webp',
+  imageAlt = 'Tamer Durak',
+} = Astro.props;
+
+const resolvedImage = image
+  ? image.startsWith('/')
+    ? image
+    : `/${image}`
+  : undefined;
+---
+
+<section id="about-me" class="about-section">
+  {resolvedImage && (
+    <div class="about-media">
+      <img
+        src={resolvedImage}
+        alt={imageAlt}
+        loading="lazy"
+        decoding="async"
+        class="about-img"
+      />
+    </div>
+  )}
+
+  <div class="about-content">
+    <h2 class="about-title">{title}</h2>
+    {subtitle && <p class="about-subtitle">{subtitle}</p>}
+    <div class="about-prose">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  #about-me.about-section {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    display: grid;
+    grid-template-columns: 145px minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: start;
+    scroll-margin-top: 5rem;
+  }
+
+  #about-me .about-media {
+    width: 145px;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #141414;
+  }
+
+  #about-me .about-img {
+    display: block;
+    width: 100%;
+    height: 185px;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  #about-me .about-content {
+    max-width: 720px;
+  }
+
+  #about-me .about-title {
+    margin: 0;
+    font-size: 1.65rem;
+    line-height: 1.25;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  #about-me .about-subtitle {
+    margin: 0.3rem 0 0;
+    font-size: 0.92rem;
+    color: #b3b3b3;
+  }
+
+  #about-me .about-prose {
+    margin-top: 1rem;
+    font-size: 1rem;
+    line-height: 1.72;
+    color: #e5e5e5;
+  }
+
+  #about-me .about-prose p {
+    margin: 0 0 0.95rem;
+  }
+
+  #about-me .about-prose p:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 768px) {
+    #about-me.about-section {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+
+    #about-me .about-media {
+      width: 135px;
+    }
+
+    #about-me .about-img {
+      height: 170px;
+    }
+  }
+</style>

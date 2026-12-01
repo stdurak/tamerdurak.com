@@ -1,0 +1,588 @@
+---
+import { client } from "../../../tina/__generated__/client";
+import { TinaMarkdown } from "tinacms/dist/rich-text";
+
+const { slug } = Astro.params;
+let data: any;
+
+try {
+  const result = await client.queries.portfolio({ relativePath: `${slug}.mdx` });
+  data = result.data.portfolio;
+} catch (error: any) {
+  console.error("PORTFOLIO QUERY ERROR:", error);
+  return new Response(
+    `Portfolio query failed for ${slug}.mdx:\n\n${error?.message || String(error)}`,
+    { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+  );
+}
+
+function isVideoUrl(url: string) {
+  const clean = url.split("?")[0].toLowerCase().trim();
+  return clean.endsWith(".mp4") || clean.endsWith(".webm") || clean.endsWith(".ogg");
+}
+
+function getEmbedUrl(url?: string) {
+  if (!url) return null;
+  const trimmed = url.trim();
+
+  if (isVideoUrl(trimmed) || trimmed.startsWith("/")) {
+    return { type: "file" as const, src: trimmed };
+  }
+
+  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch?.[1]) {
+    return {
+      type: "iframe" as const,
+      src: `https://player.vimeo.com/video/${vimeoMatch[1]}?background=1&autoplay=1&loop=1&muted=1`,
+    };
+  }
+
+  const ytMatch = trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
+  if (ytMatch?.[1]) {
+    return {
+      type: "iframe" as const,
+      src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${ytMatch[1]}&controls=0`,
+    };
+  }
+
+  return { type: "file" as const, src: trimmed };
+}
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{data.title} | Tamer Durak</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style is:global>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #050505;
+        color: #f5f5f5;
+        font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        overflow-x: hidden;
+      }
+
+      .block-wrapper {
+        width: 100%;
+      }
+
+      .hero-block {
+        position: relative;
+        height: 100dvh;
+        min-height: 100vh;
+        width: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .hero-block img,
+      .hero-block video,
+      .hero-block iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 1;
+        border: none;
+      }
+
+      .hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.65));
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .hero-text {
+        position: relative;
+        z-index: 3;
+        text-align: center;
+        padding: 2rem 3rem;
+        max-width: 960px;
+      }
+
+      .hero-text h1 {
+        font-family: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+        font-size: clamp(2.8rem, 6.8vw, 5.6rem);
+        margin: 0;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: 0.08em;
+        line-height: 1.04;
+        text-transform: uppercase;
+      }
+
+      .vertical-gallery {
+        max-width: 920px;
+        margin: 6rem auto;
+        padding: 0 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 6rem;
+      }
+
+      .vertical-item {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .vertical-photo-btn {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: zoom-in;
+        overflow: hidden;
+        border-radius: 6px;
+      }
+
+      .vertical-photo-btn img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 82vh;
+        object-fit: contain;
+        margin: 0 auto;
+        background: #0c0c0c;
+        transition: transform 0.5s ease;
+      }
+
+      .vertical-photo-btn:hover img {
+        transform: scale(1.012);
+      }
+
+      .horizontal-gallery-wrapper {
+        width: 100%;
+        position: relative;
+        background: #050505;
+      }
+
+      .horizontal-gallery-viewport {
+        width: 100%;
+        height: 100dvh;
+        min-height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+      }
+
+      .horizontal-gallery-track {
+        display: flex;
+        align-items: center;
+        gap: 3.5vw;
+        padding-left: 5vw;
+        padding-right: 5vw;
+        will-change: transform;
+      }
+
+      .horizontal-item {
+        flex: 0 0 min(76vw, 960px);
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+      }
+
+      .horizontal-photo-btn {
+        display: block;
+        width: 100%;
+        height: 68vh;
+        padding: 0;
+        border: 0;
+        background: #0d0d0d;
+        border-radius: 8px;
+        overflow: hidden;
+        cursor: zoom-in;
+      }
+
+      .horizontal-photo-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.5s ease;
+      }
+
+      .horizontal-photo-btn:hover img {
+        transform: scale(1.02);
+      }
+
+      .photo-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0 0.25rem;
+      }
+
+      .photo-poem-note {
+        margin: 0;
+        font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+        font-size: 1.35rem;
+        line-height: 1.55;
+        font-style: italic;
+        color: #facc15;
+        white-space: pre-line;
+      }
+
+      .photo-submeta {
+        font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 0.85rem;
+        line-height: 1.45;
+        font-style: normal;
+        color: #ffffff;
+        opacity: 0.92;
+        letter-spacing: 0.04em;
+      }
+
+      .text-block {
+        max-width: 760px;
+        margin: 7rem auto;
+        padding: 0 1.5rem;
+        font-size: 1.15rem;
+        line-height: 1.85;
+        color: #d4d4d4;
+      }
+
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 5, 5, 0.96);
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 4rem;
+      }
+
+      .lightbox.is-open {
+        display: flex;
+      }
+
+      .lightbox-inner {
+        max-width: 92vw;
+        max-height: 88vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .lightbox-inner img {
+        max-width: 100%;
+        max-height: 74vh;
+        object-fit: contain;
+        border-radius: 4px;
+      }
+
+      .lightbox-caption {
+        max-width: 720px;
+        text-align: center;
+        font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+        font-size: 1.25rem;
+        color: #facc15;
+        font-style: italic;
+        white-space: pre-line;
+        line-height: 1.55;
+      }
+
+      .lightbox-btn {
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 1.25rem;
+      }
+
+      .lightbox-prev { left: 1.25rem; }
+      .lightbox-next { right: 1.25rem; }
+
+      .lightbox-close {
+        position: fixed;
+        top: 1.25rem;
+        right: 1.25rem;
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 1.25rem;
+      }
+
+      @media (max-width: 768px) {
+        .horizontal-item {
+          flex: 0 0 88vw;
+        }
+        .lightbox {
+          padding: 1.5rem;
+        }
+        .lightbox-btn {
+          top: auto;
+          bottom: 1.25rem;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    {data.blocks?.map((block: any) => {
+      if (
+        block.__typename === "PortfolioBlocksHeroImage" ||
+        block.__typename === "PortfolioBlocksHeroVideo"
+      ) {
+        const rawSource = (block.videoUrl || block.src || "").trim();
+        const media = getEmbedUrl(rawSource);
+
+        return (
+          <section class="block-wrapper hero-block">
+            {isVideoUrl(rawSource) && media?.type === "file" ? (
+              <video
+                src={media.src}
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="auto"
+              />
+            ) : media?.type === "iframe" ? (
+              <iframe
+                src={media.src}
+                frameborder="0"
+                allow="autoplay; fullscreen; picture-in-picture"
+              />
+            ) : (
+              <img src={rawSource} alt={block.title || ""} />
+            )}
+            <div class="hero-overlay" />
+            <div class="hero-text">
+              {block.guest && (
+                <p style="font-size: 0.9rem; letter-spacing: 0.16em; text-transform: uppercase; color: #ffffff; margin: 0 0 0.5rem;">
+                  {block.guest}
+                </p>
+              )}
+              {block.title && <h1>{block.title}</h1>}
+              {block.subtitle && (
+                <p style="font-size: 1.15rem; letter-spacing: 0.08em; margin-top: 1rem; color: #ffffff;">
+                  {block.subtitle}
+                </p>
+              )}
+            </div>
+          </section>
+        );
+      }
+
+      if (block.__typename === "PortfolioBlocksVerticalGallery") {
+        return (
+          <section class="block-wrapper vertical-gallery">
+            {block.images?.map((img: any) => (
+              <article class="vertical-item">
+                <button
+                  type="button"
+                  class="vertical-photo-btn"
+                  data-lightbox-trigger
+                  data-src={img.src}
+                  data-note={img.note || ""}
+                  data-title={img.title || ""}
+                  data-city={img.city || ""}
+                >
+                  <img
+                    src={img.src}
+                    alt={img.title || img.note || ""}
+                  />
+                </button>
+                {(img.note || img.title || img.city) && (
+                  <div class="photo-meta">
+                    {img.note && <p class="photo-poem-note">{img.note}</p>}
+                    {(img.title || img.city) && (
+                      <span class="photo-submeta">
+                        {[img.title, img.city].filter(Boolean).join(" — ")}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </section>
+        );
+      }
+
+      if (block.__typename === "PortfolioBlocksHorizontalGallery") {
+        return (
+          <section class="block-wrapper horizontal-gallery-wrapper" data-gallery>
+            <div class="horizontal-gallery-viewport">
+              <div class="horizontal-gallery-track">
+                {block.images?.map((img: any) => (
+                  <article class="horizontal-item">
+                    <button
+                      type="button"
+                      class="horizontal-photo-btn"
+                      data-lightbox-trigger
+                      data-src={img.src}
+                      data-note={img.note || ""}
+                      data-title={img.title || ""}
+                      data-city={img.city || ""}
+                    >
+                      <img
+                        src={img.src}
+                        alt={img.title || img.note || ""}
+                      />
+                    </button>
+                    {(img.note || img.title || img.city) && (
+                      <div class="photo-meta">
+                        {img.note && <p class="photo-poem-note">{img.note}</p>}
+                        {(img.title || img.city) && (
+                          <span class="photo-submeta">
+                            {[img.title, img.city].filter(Boolean).join(" — ")}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      if (block.__typename === "PortfolioBlocksTextBlock") {
+        return (
+          <section class="block-wrapper text-block">
+            <TinaMarkdown content={block.content} />
+          </section>
+        );
+      }
+
+      return null;
+    })}
+
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Fotoğraf Görüntüleyici">
+      <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Kapat">✕</button>
+      <button type="button" id="lightboxPrev" class="lightbox-btn lightbox-prev" aria-label="Önceki">‹</button>
+      <div class="lightbox-inner">
+        <img id="lightboxImg" src="" alt="" />
+        <p id="lightboxCaption" class="lightbox-caption"></p>
+      </div>
+      <button type="button" id="lightboxNext" class="lightbox-btn lightbox-next" aria-label="Sonraki">›</button>
+    </div>
+  </body>
+</html>
+
+<script>
+  import gsap from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initGalleriesAndLightbox() {
+    const galleries = Array.from(document.querySelectorAll("[data-gallery]")) as HTMLElement[];
+    galleries.forEach((wrapper) => {
+      const track = wrapper.querySelector(".horizontal-gallery-track") as HTMLElement | null;
+      if (!track) return;
+
+      const scrollWidth = Math.max(0, track.scrollWidth - window.innerWidth);
+      if (scrollWidth > 0) {
+        gsap.to(track, {
+          x: -scrollWidth,
+          ease: "none",
+          scrollTrigger: {
+            trigger: wrapper,
+            pin: true,
+            scrub: 1,
+            start: "top top",
+            end: () => `+=${scrollWidth}`,
+            invalidateOnRefresh: true,
+          },
+        });
+      }
+    });
+
+    const triggers = Array.from(document.querySelectorAll("[data-lightbox-trigger]")) as HTMLElement[];
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg") as HTMLImageElement | null;
+    const lightboxCaption = document.getElementById("lightboxCaption");
+    const closeBtn = document.getElementById("lightboxClose");
+    const prevBtn = document.getElementById("lightboxPrev");
+    const nextBtn = document.getElementById("lightboxNext");
+
+    let currentIndex = -1;
+
+    function renderSlide(index: number) {
+      if (!triggers.length || !lightbox || !lightboxImg || !lightboxCaption) return;
+      currentIndex = (index + triggers.length) % triggers.length;
+      const el = triggers[currentIndex];
+      const src = el.dataset.src || "";
+      const note = el.dataset.note || "";
+      const title = el.dataset.title || "";
+      const city = el.dataset.city || "";
+      const meta = [title, city].filter(Boolean).join(" — ");
+
+      lightboxImg.src = src;
+      lightboxImg.alt = note || title || "";
+      lightboxCaption.textContent = [note, meta].filter(Boolean).join("\n");
+    }
+
+    function openLightbox(index: number) {
+      if (!lightbox) return;
+      renderSlide(index);
+      lightbox.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLightbox() {
+      if (!lightbox) return;
+      lightbox.classList.remove("is-open");
+      document.body.style.overflow = "";
+      currentIndex = -1;
+    }
+
+    triggers.forEach((btn, idx) => {
+      btn.addEventListener("click", () => openLightbox(idx));
+    });
+
+    closeBtn?.addEventListener("click", closeLightbox);
+    prevBtn?.addEventListener("click", () => renderSlide(currentIndex - 1));
+    nextBtn?.addEventListener("click", () => renderSlide(currentIndex + 1));
+
+    lightbox?.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!lightbox?.classList.contains("is-open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") renderSlide(currentIndex - 1);
+      if (e.key === "ArrowRight") renderSlide(currentIndex + 1);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGalleriesAndLightbox);
+  } else {
+    initGalleriesAndLightbox();
+  }
+</script>

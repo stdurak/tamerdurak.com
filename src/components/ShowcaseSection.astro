@@ -1,0 +1,100 @@
+---
+interface GalleryImage {
+  src: string;
+  city?: string;
+  note?: string;
+}
+
+interface HeroBlock {
+  _template?: string;
+  src?: string;
+  title?: string;
+  subtitle?: string;
+}
+
+interface GalleryBlock {
+  _template?: string;
+  images?: GalleryImage[];
+}
+
+type SectionBlock = HeroBlock | GalleryBlock;
+
+interface Props {
+  id: string;
+  title: string;
+  category?: string;
+  blocks?: SectionBlock[];
+}
+
+const { id, title, category, blocks = [] } = Astro.props;
+
+const heroBlock = blocks.find(
+  (b): b is HeroBlock => b?._template === 'heroImage' || Boolean((b as HeroBlock)?.src)
+);
+
+const galleryBlock = blocks.find(
+  (b): b is GalleryBlock =>
+    b?._template === 'horizontalGallery' || Array.isArray((b as GalleryBlock)?.images)
+);
+
+const images = (galleryBlock?.images ?? []).filter(
+  (item): item is GalleryImage => Boolean(item && typeof item.src === 'string' && item.src.trim())
+);
+---
+
+<section id={id} class="space-y-6 scroll-mt-20">
+  <div class="max-w-2xl space-y-1">
+    {category && (
+      <p class="text-xs uppercase tracking-widest text-neutral-400">{category}</p>
+    )}
+    <h2 class="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h2>
+  </div>
+
+  {heroBlock?.src && (
+    <div class="space-y-3">
+      <div class="overflow-hidden rounded-xl bg-neutral-900">
+        <video
+          src={heroBlock.src}
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          class="aspect-video w-full object-cover"
+        />
+      </div>
+      {(heroBlock.title || heroBlock.subtitle) && (
+        <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm text-neutral-300">
+          {heroBlock.title && <span class="font-medium">{heroBlock.title}</span>}
+          {heroBlock.subtitle && (
+            <span class="italic text-neutral-400">{heroBlock.subtitle}</span>
+          )}
+        </div>
+      )}
+    </div>
+  )}
+
+  {images.length > 0 && (
+    <div class="flex gap-4 overflow-x-auto pb-3 snap-x snap-proximity">
+      {images.map((img, idx) => (
+        <figure class="w-64 shrink-0 snap-start space-y-2 sm:w-72">
+          <div class="overflow-hidden rounded-lg bg-neutral-900">
+            <img
+              src={img.src}
+              alt={img.city ? `${img.city} — ${title}` : `${title} ${idx + 1}`}
+              loading="lazy"
+              decoding="async"
+              class="aspect-[4/3] w-full object-cover"
+            />
+          </div>
+          {(img.city || img.note) && (
+            <figcaption class="space-y-1 text-xs">
+              {img.city && <div class="font-medium text-neutral-200">{img.city}</div>}
+              {img.note && <p class="leading-relaxed text-neutral-400">{img.note}</p>}
+            </figcaption>
+          )}
+        </figure>
+      ))}
+    </div>
+  )}
+</section>

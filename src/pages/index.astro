@@ -1,11 +1,281 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import '../styles/global.css';
+import { getCollection, render } from 'astro:content';
+import AboutSection from '../components/AboutSection.astro';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const portfolioEntries = await getCollection('portfolio').catch(() => []);
+const aboutEntries = await getCollection('about').catch(() => []);
+
+const orderedSlugs = ['human-stories', 'cityscapes', 'underwater'];
+
+function isVideoFile(url) {
+  if (typeof url !== 'string') return false;
+  const clean = url.split('?')[0].toLowerCase().trim();
+  return clean.endsWith('.mp4') || clean.endsWith('.webm') || clean.endsWith('.ogg');
+}
+
+function getHeroOrPreviewMedia(blocks = []) {
+  const heroBlock = blocks.find(
+    (b) =>
+      b &&
+      (b._template === 'heroVideo' ||
+        b._template === 'heroImage' ||
+        b.__typename === 'PortfolioBlocksHeroVideo' ||
+        b.__typename === 'PortfolioBlocksHeroImage' ||
+        typeof b.videoUrl === 'string' ||
+        typeof b.src === 'string')
+  );
+
+  const gallerySources = blocks.flatMap((b) =>
+    Array.isArray(b?.images) ? b.images.map((img) => img?.src) : []
+  );
+
+  const candidates = [heroBlock?.videoUrl, heroBlock?.src, ...gallerySources];
+
+  for (const raw of candidates) {
+    if (typeof raw === 'string' && raw.trim()) {
+      const src = raw.trim();
+      return { src, isVideo: isVideoFile(src) };
+    }
+  }
+
+  return null;
+}
+
+const exhibitionCards = orderedSlugs
+  .map((slug) => {
+    const entry = portfolioEntries.find(
+      (item) => item.id === slug || item.id.startsWith(`${slug}.`)
+    );
+    if (!entry) return null;
+    const blocks = Array.isArray(entry.data.blocks) ? entry.data.blocks : [];
+    const media = getHeroOrPreviewMedia(blocks);
+    return {
+      slug,
+      href: `/portfolio/${slug}`,
+      title: entry.data.title || slug,
+      category: entry.data.category || '',
+      media,
+    };
+  })
+  .filter(Boolean);
+
+const aboutEntry = aboutEntries[0];
+const renderedAbout = aboutEntry ? await render(aboutEntry).catch(() => null) : null;
+const AboutContent = renderedAbout?.Content;
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tamer Durak</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style is:global>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #050505;
+        color: #f5f5f5;
+        font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background-color: rgba(5, 5, 5, 0.92);
+        backdrop-filter: blur(8px);
+      }
+
+      .site-nav {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 1rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        font-size: 0.92rem;
+      }
+
+      .brand-link {
+        color: #ffffff;
+        text-decoration: none;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+      }
+
+      .nav-links a {
+        color: #d4d4d4;
+        text-decoration: none;
+      }
+
+      .nav-links a:hover {
+        color: #ffffff;
+      }
+
+      .page-main {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 2.25rem 2rem 5rem;
+      }
+
+      .exhibitions-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.75rem;
+      }
+
+      @media (max-width: 900px) {
+        .exhibitions-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .exhibition-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background-color: #111111;
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .exhibition-card:hover {
+        border-color: rgba(255, 255, 255, 0.38);
+      }
+
+      .exhibition-media {
+        aspect-ratio: 16 / 11;
+        width: 100%;
+        overflow: hidden;
+        background-color: #0a0a0a;
+      }
+
+      .exhibition-media video,
+      .exhibition-media img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .exhibition-body {
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .exhibition-category {
+        margin: 0;
+        font-size: 0.75rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #a3a3a3;
+      }
+
+      .exhibition-title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #ffffff;
+      }
+
+      .exhibition-cta {
+        margin-top: 0.5rem;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #e5e5e5;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="site-nav">
+        <a href="/" class="brand-link">tamerdurak.com</a>
+        <div class="nav-links">
+          <a href="/portfolio/human-stories">Human Stories</a>
+          <a href="/portfolio/cityscapes">Cityscapes</a>
+          <a href="/portfolio/underwater">Underwater</a>
+          <a href="#about-me">About Me</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="page-main">
+      <section aria-label="Exhibitions" class="exhibitions-grid">
+        {exhibitionCards.map((card) => (
+          <a href={card.href} class="exhibition-card">
+            <div class="exhibition-media">
+              {card.media ? (
+                card.media.isVideo ? (
+                  <video
+                    src={card.media.src}
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                    preload="auto"
+                  />
+                ) : (
+                  <img
+                    src={card.media.src}
+                    alt={card.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )
+              ) : (
+                <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#737373;font-size:0.8rem;">
+                  {card.title}
+                </div>
+              )}
+            </div>
+
+            <div class="exhibition-body">
+              {card.category && <p class="exhibition-category">{card.category}</p>}
+              <h2 class="exhibition-title">{card.title}</h2>
+              <span class="exhibition-cta">Enter Exhibition →</span>
+            </div>
+          </a>
+        ))}
+      </section>
+
+      {aboutEntry && (
+        <AboutSection
+          title={aboutEntry.data.title || 'About Me'}
+          subtitle={aboutEntry.data.subtitle}
+          image={aboutEntry.data.image || '/tamer.webp'}
+          imageAlt={aboutEntry.data.imageAlt || 'Tamer Durak'}
+        >
+          {AboutContent && <AboutContent />}
+        </AboutSection>
+      )}
+    </main>
+  </body>
+</html>

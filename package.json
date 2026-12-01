@@ -6,12 +6,23 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "tinacms dev -c \"astro dev\"",
+    "build": "tinacms build && astro build",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.4.13"
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/node": "^11.1.14",
+    "@tinacms/astro": "^0.8.0",
+    "astro": "^7.4.13",
+    "gsap": "^3.15.1",
+    "tinacms": "^3.15.2"
+  },
+  "devDependencies": {
+    "@tinacms/cli": "^4.0.5",
+    "@types/node": "^26.6.11",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }
